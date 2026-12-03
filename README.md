@@ -6,6 +6,8 @@ An adjustable, printable desk camera built around a custom OV5640 head. The lens
 
 [STEP assembly](cad/Span-5640.step) · [Orbitable GLB model](cad/Span-5640.glb) · [Parametric CAD source](cad/span.py) · [Print plates and STLs](print/) · [Custom head PCB](electronics/Span-5640-head.kicad_pcb) · [Hardware and assembly](BUILD.md) · [Costed order list](COST.md)
 
+For a quick physical mock-up, use the [two PLA dummy plates and hardware list](pla-dummy/README.md).
+
 ## Building one
 
 The sliced design uses **356 g of PETG and 1.2 g of TPU**, with about **35 hours** of machine time in the reference profile. The mechanical parts and cable use approximately **$25–48** of material. With the proposed custom electronics and a share of prototype board assembly, allow **$165–280 per unit**, before shipping, tax, engineering, or respins. [Costed order list](COST.md)
