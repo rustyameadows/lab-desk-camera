@@ -1,15 +1,19 @@
-# Span 5640 · PLA dummy
+# Span 5640 · R4 PLA dummy
 
 Print each plate once. The base and its shoulder are one piece. The camera head and its wrist fork are another. The three pivots use the same link lengths and geometry as the working design.
 
 | Plate | Contents | PLA settings | Reference slice |
 |---|---|---|---|
 | [A — Base](A-Base.3mf) | One-piece base | 30% infill | 180 g · 10 h 13 min |
-| [B — Moving parts](B-Head-arms-and-pivots.3mf) | One head, two lower links, one boom, three handwheels, six pivot spacers | 15% infill | 119 g · 10 h 06 min |
+| [B — Moving parts](B-Head-arms-and-pivots.3mf) | One head, two lower links, one boom, three handwheels, six pivot spacers | 15% infill | 105 g · 9 h 11 min |
 
 ![The two PLA plates in their print orientations](Print-plates.jpg)
 
-Open each 3MF as geometry in your slicer. Keep the supplied orientations and choose your printer's PLA profile. Both plates fit a clear 220 × 220 mm bed. The longest link is 208.2 mm. The reference slice used a 0.4 mm nozzle, 0.20 mm layers, three walls, four top and bottom layers, and supports off. Total estimate from PrusaSlicer 2.9.6 is 298 g and 20 h 19 min. Actual time depends on the printer.
+Open each 3MF as geometry in your slicer. Keep the supplied orientations and choose your printer's PLA profile. Both plates fit a clear 220 × 220 mm bed. The longest link is 208.2 mm. The reference slice used a 0.4 mm nozzle, 0.20 mm layers, three walls, four top and bottom layers, and supports off. Total estimate from PrusaSlicer 2.9.6 is 285 g and 19 h 23 min. Actual time depends on the printer.
+
+## Already printed R3?
+
+Print just the [three replacement parts](R3-to-R4-moving-parts.3mf) in PLA at 15% infill, about 78 g and 6 h 28 min in the reference slice. Swap the former plain lower link for the windowed one, replace the upper boom and install the thinner one-piece head. Reuse the base, existing windowed link, handwheels, spacers and metal hardware. The 1 mm recess on the back of the dummy head marks the vertical USB-C opening.
 
 ## Hardware-store list
 
@@ -24,7 +28,7 @@ All three are ordinary metric hardware. The six internal spacers print on Plate 
 ## Assembly
 
 1. Press one hex nut into the hex pocket on the back of each handwheel. The pocket faces the joint.
-2. Put the windowed lower link on the handwheel side of the base shoulder and the plain lower link on the bolt-head side. Slip one printed spacer on each side of the shoulder tongue.
+2. Put one of the identical windowed lower links on each side of the base shoulder. Slip one printed spacer on each side of the shoulder tongue.
 3. Fit the upper boom between the same two links at the elbow. At the wrist, place the camera-head fork around the tip of the boom. Use a printed spacer on each side of the boom at both joints.
 4. Use this order at all three joints, starting at the bolt head.
 

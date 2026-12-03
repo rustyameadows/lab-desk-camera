@@ -89,6 +89,8 @@ class Model:
     def __init__(self,rev,lower_angle,boom_angle,head_angle):
         self.rev=rev
         self.wrist_offset=11 if rev>=3 else 0
+        self.head_lift = 3.0 if rev == 4 else 0.0
+        self.port_y = 8.0 if rev == 4 else 6.0
         self.parts={}
         self.items=[]
         self.a,self.b,self.c=lower_angle,boom_angle,head_angle
@@ -101,10 +103,10 @@ class Model:
     def add(self,key,s,mat,group):
         self.items.append((key,s,mat,group))
     def headpose(self,s):
-        return move(rotate(move(s,(self.wrist_offset,0,0)),Y,-self.c),self.r)
+        return move(rotate(move(s,(self.wrist_offset,0,self.head_lift)),Y,-self.c),self.r)
     def build_base(self):
         rev=self.rev
-        l,w={1:(120,84),2:(150,108),3:(156,108)}[rev]
+        l,w={1:(120,84),2:(150,108),3:(156,108),4:(156,108)}[rev]
         edge=4 if rev==1 else 20
         base=rr(l,w,18,edge,BASE_X,0,2,1.5)
         if rev>=2:
@@ -116,8 +118,9 @@ class Model:
         if rev>=2:
             deck=drill(deck,BASE_SCREWS,1.7,19,7)
             deck=drill(deck,BASE_SCREWS,3.05,22.4,3)
-        if rev>=3:
+        if rev==3:
             deck=cut(deck,rr(7.2,15,2,1.5,-66,30.1,22.53),rr(77,5.4,1.5,2.6,-62,27.5,23.1),cyl(.98,5,-66,34.3,19.1))
+        if rev>=3:
             lettering=W('XY').text("SPAN",6.0,.55,font="DejaVu Sans",kind="bold",halign="left",valign="center",combine=False).val()
             deck=cut(deck,move(lettering,(-70,-25,23.62)))
         # A central shoulder tongue grows directly from the deck.
@@ -141,7 +144,7 @@ class Model:
         if near and self.rev>=2:
             slot=move(linkprofile(length-47,6.7,4.25,thick+2),(23,0,-1))
             s=cut(s,slot)
-        if idx==1 and self.rev>=2:
+        if idx==1 and self.rev in (2, 3):
             relief=move(linkprofile(length-49,6.1,3.2,2.2),(25,0,-1))
             s=cut(s,relief)
         if service and self.rev>=2:
@@ -157,6 +160,13 @@ class Model:
                     s=cut(s,rr(7.2,15,2,1.5,x,2.6,thick-1.47))
         return s
     def build_arms(self):
+        if self.rev == 4:
+            cheek = self.part("03-window-cheek-x2", self.build_beam(0, service=False, near=True))
+            for name, side in (("window-cheek-left", -12.8), ("window-cheek-right", 6.4)):
+                self.add(name, at_joint(cheek, self.p, self.a, side), "lower", "lower")
+            boom = self.part("05-boom", self.build_beam(1, service=False))
+            self.add("05-boom", at_joint(boom, self.q, self.b, -5.4), "boom", "upper")
+            return
         keeper=rr(6.4,9.7,1.65,2.3,0,4.35,0,.18)
         # Flexible TPU omega clip, three-millimetre mouth for a four-millimetre jacket.
         loop=rotate(ring(3.65,2.18,6.4),Y,90)
@@ -184,22 +194,47 @@ class Model:
                     self.add(f'keeper-{idx}-{n}',at_joint(move(keeper,(x,0,0)),origin,angle,surface),'knob','lower' if idx==0 else 'upper')
                     screw=move(caphead(2.15,1.4,1.5),(x,6.8,1.65))
                     self.add(f'keeper-screw-{idx}-{n}',at_joint(screw,origin,angle,surface),'steel','lower' if idx==0 else 'upper')
+    def wrist_yoke(self, mount_holes=True):
+        foot=rr(30,30,6,6,7,0,-21,.5)
+        if mount_holes:
+            for x in (1, 15):
+                foot = cut(foot, cyl(1.3, 5.3, x, 0, -21.1))
+        for y in (-12.8,6.4):
+            dx=-3-self.wrist_offset
+            ear=at_joint(linkprofile(math.hypot(dx,15.7-self.head_lift),12,10.5,6.4),(3,0,-15.7),math.degrees(math.atan2(15.7-self.head_lift,dx)),y)
+            ear=cut(ear,box(150,100,50,0,0,-70.95),at_joint(cyl(2.7,9),(-self.wrist_offset,0,-self.head_lift),0,y-1))
+            foot=union(foot,ear)
+        return foot
+
+    def shell_dimensions(self):
+        # Width, external lens face, and the inside surface of the lens-side wall.
+        return (48, -39, -36.8) if self.rev == 4 else (50, -44, -41.6)
+
+    def dummy_head(self):
+        width, face, _ = self.shell_dimensions()
+        shell = rr(94, width, -21-face, 12, 34, 0, face, 1.4)
+        shell = cut(shell, ring(7.0, 6.0, 1.5, LENS_X, 0, face-1))
+        # Shallow port witness on the solid mock-up, on the face opposite the lens.
+        shell = cut(shell, rr(12.8, 7.5, 1.5, 2.3, 35, self.port_y, -22.0))
+        return union(shell, self.wrist_yoke(mount_holes=False))
+
     def build_head(self):
         # Rounded outline matches the datum board independently of any dev kit.
-        case=rr(94,50,20,12,34,0,-44,1.5)
-        case=cut(case,rr(89.6,45.6,24,9.8,34,0,-41.6))
-        case=cut(case,cyl(9.2,7,LENS_X,0,-46))
-        for y in (.2,11.8):
-            case=union(case,cyl(2.0,PCB_Z+41.65,35,y,-41.65))
+        width, face, inside = self.shell_dimensions()
+        case = rr(94, width, -24-face, 12, 34, 0, face, 1.5)
+        case = cut(case, rr(89.6, width-4.4, 25, 9.8, 34, 0, inside))
+        case = cut(case, cyl(7.0 if self.rev == 4 else 9.2, 7, LENS_X, 0, face-2))
+        post_start = inside - .05
+        insertion_pads = [(28,7.5), (42,7.5)] if self.rev == 4 else [(35,.2),(35,11.8)]
+        for x, y in insertion_pads:
+            case = union(case, cyl(2, PCB_Z-post_start, x, y, post_start))
         for x,y in MOUNT:
-            post=ring(2.65,.82,PCB_Z+41.65,x,y,-41.65)
-            case=union(case,post)
+            case = union(case, ring(2.65,.82,PCB_Z-post_start,x,y,post_start))
         for x,y in CASE_SCREWS:
-            post=ring(3.12,1.02,17.65,x,y,-41.65)
-            case=union(case,post)
+            case = union(case, ring(3.12,1.02,-24-post_start,x,y,post_start))
         self.add('camera-tub',self.headpose(self.part('06-camera-tub',case)),'head','head')
-        lid=rr(93.4,49.4,3,11.7,34,0,-24,.5)
-        lid=cut(lid,rr(12.8,7.5,7,2.3,35,6,-25))
+        lid=rr(93.4,width-.6,3,11.7,34,0,-24,.5)
+        lid=cut(lid,rr(12.8,7.5,7,2.3,35,self.port_y,-25))
         lid=drill(lid,CASE_SCREWS,1.38,-25,6)
         lid=drill(lid,CASE_SCREWS,2.4,-22.2,2.5)
         yoke_mount=[(1,0),(15,0)]
@@ -208,13 +243,7 @@ class Model:
             for j in range(5):
                 lid=cut(lid,rr(2.15,12.6-j*.9,6,1.04,50+j*4.25,0,-25))
         self.add('vent-lid',self.headpose(self.part('07-head-lid',lid)),'head','head')
-        foot=rr(30,30,6,6,7,0,-21,.5)
-        for x,y in yoke_mount: foot=cut(foot,cyl(1.3,5.3,x,y,-21.1))
-        for y in (-12.8,6.4):
-            dx=-3-self.wrist_offset
-            ear=at_joint(linkprofile(math.hypot(dx,15.7),12,10.5,6.4),(3,0,-15.7),math.degrees(math.atan2(15.7,dx)),y)
-            ear=cut(ear,box(150,100,50,0,0,-70.95),at_joint(cyl(2.7,9),(-self.wrist_offset,0,0),0,y-1))
-            foot=union(foot,ear)
+        foot = self.wrist_yoke()
         self.add('wrist-yoke',self.headpose(self.part('09-wrist-yoke',foot)),'boom','head')
         for i,(x,y) in enumerate(CASE_SCREWS):
             self.add(f'lid-screw-{i}',self.headpose(move(caphead(2.25,1.1,1.5),(x,y,-22.2))),'steel','lid')
@@ -227,14 +256,28 @@ class Model:
             self.add(f'board-screw-{i}',self.headpose(move(caphead(1.85,1.3,1.3),(x,y,PCB_Z+PCB_T))),'steel','board')
         # GCT USB4115 vertical Type-C envelope. The mouth sits flush with the lid.
         top=PCB_Z+PCB_T
-        sock=rr(8.94,3.8,9.25,1.45,35,6,top,.14)
-        sock=cut(sock,rr(8.26,2.98,7.1,1.36,35,6,top+2.3))
+        sock=rr(8.94,3.8,9.25,1.45,35,self.port_y,top,.14)
+        sock=cut(sock,rr(8.26,2.98,7.1,1.36,35,self.port_y,top+2.3))
         self.add('usb-c-shield',self.headpose(sock),'steel','board')
-        self.add('usb-c-tongue',self.headpose(rr(6.4,.72,4,.3,35,6,top+3.5)),'chip','board')
+        self.add('usb-c-tongue',self.headpose(rr(6.4,.72,4,.3,35,self.port_y,top+3.5)),'chip','board')
         self.add('bridge-envelope',self.headpose(rr(10,10,1.5,.3,23,-5,top)),'chip','board')
-        self.add('optic-carrier-envelope',self.headpose(rr(11.5,11.5,PCB_Z+38.5,.7,LENS_X,0,-38.5)),'chip','board')
-        self.add('objective-barrel',self.headpose(ring(5.8,4,4.8,LENS_X,0,-43.3)),'chip','board')
-        self.add('objective-glass',self.headpose(cyl(4,.9,LENS_X,0,-43.05)),'glass','board')
+        if self.rev == 4:
+            # Mechanical allocations for the candidate 8.5 mm square AF module.
+            # The purchased flex and adhesive are still to be fitted on hardware.
+            body_top = PCB_Z - .8
+            lens_tip = body_top - 5.5
+            self.add('optic-mount-pad', self.headpose(rr(8.5,8.5,.8,.45,LENS_X,0,body_top)), 'liner','board')
+            self.add('autofocus-body', self.headpose(rr(8.5,8.5,4,.45,LENS_X,0,body_top-4)), 'chip','board')
+            self.add('focus-barrel', self.headpose(ring(3.9,2.95,1.5,LENS_X,0,lens_tip)), 'chip','board')
+            self.add('lens-glass', self.headpose(cyl(2.95,.5,LENS_X,0,lens_tip+.06)), 'glass','board')
+            tail_length = 36.25 - 8.5
+            tail_end = LENS_X - 4.25
+            tail = box(tail_length,8.5,.18,tail_end-tail_length/2,0,body_top-.18)
+            self.add('flex-tail-envelope', self.headpose(tail), 'contact','board')
+        else:
+            self.add('optic-carrier-envelope',self.headpose(rr(11.5,11.5,PCB_Z+38.5,.7,LENS_X,0,-38.5)),'chip','board')
+            self.add('objective-barrel',self.headpose(ring(5.8,4,4.8,LENS_X,0,-43.3)),'chip','board')
+            self.add('objective-glass',self.headpose(cyl(4,.9,LENS_X,0,-43.05)),'glass','board')
     def build_hardware(self):
         knob=W(obj=cyl(13.5,6.8)).edges('%Circle').fillet(.75).val()
         if self.rev>=3:
@@ -246,7 +289,7 @@ class Model:
         knob=cut(knob,rr(4.2,1.25,1.2,.6,8.7,0,6.25))
         self.part('10-handwheel-x3',knob)
         for i,o in enumerate((self.p,self.q,self.r)):
-            right=14.4 if i<2 else 12.8
+            right=14.4 if i<2 and self.rev<4 else 12.8
             for side in (-6.4,5.4):
                 self.add(f'friction-{i}-{side}',at_joint(ring(10.1,2.65,1),o,0,side),'accent','joints')
             for side in (-13.8,right):
@@ -290,7 +333,7 @@ class Model:
         self.add('plug-shell',self.headpose(metal),'steel','cable')
     def build(self):
         self.build_base(); self.build_arms(); self.build_head(); self.build_hardware()
-        if self.rev>=2: self.build_cable()
+        if self.rev in (2, 3): self.build_cable()
         return self
     def export(self,scene,production):
         scene.mkdir(parents=True,exist_ok=True)
@@ -315,7 +358,7 @@ class Model:
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--revision',type=int,choices=[1,2,3],default=3)
+    cli.add_argument('--revision',type=int,choices=[1,2,3,4],default=4)
     cli.add_argument('--angles',type=float,nargs=3,default=[103,20,0],metavar=('LOWER','BOOM','HEAD'))
     cli.add_argument('--scene',type=Path,default=Path('scene'))
     cli.add_argument('--production',action='store_true',help='Also write STEP assembly and bed-oriented STLs into project folders')

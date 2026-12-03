@@ -1,70 +1,50 @@
 # Span 5640
 
-An adjustable, printable desk camera built around a custom OV5640 head. The lens faces down. A straight USB-C plug points **up from the opposite face**, bends back over the wrist, and follows the outside of the arm. Five replaceable snap clips hold the cable where you can reach it.
+A printable desk camera with two matching, windowed lower links, a flat solid boom and three adjustable M5 joints. A straight USB-C plug exits the back of the camera head, pointing upward when the lens faces the desk. Both faces of the arms are clear so the cable can be draped by hand.
 
-![Span 5640 in cobalt and ochre, viewed from the cable side](images/Cobalt.jpg)
+![The windowed lower fork and solid boom, seen from opposite sides](images/Overview.jpg)
 
-[STEP assembly](cad/Span-5640.step) · [Orbitable GLB model](cad/Span-5640.glb) · [Parametric CAD source](cad/span.py) · [Print plates and STLs](print/) · [Custom head PCB](electronics/Span-5640-head.kicad_pcb) · [Hardware and assembly](BUILD.md) · [Costed order list](COST.md)
+[Print the PLA dummy](pla-dummy/README.md) · [STEP assembly](cad/Span-5640.step) · [Orbitable GLB](cad/Span-5640.glb) · [Parametric CAD](cad/span.py) · [Full-mechanism print files](print/) · [Assembly](BUILD.md) · [Order list](COST.md)
 
-For a quick physical mock-up, use the [two PLA dummy plates and hardware list](pla-dummy/README.md).
+## Head and board
 
-## Building one
+The shell measures **94 × 48 × 18 mm**, down from 94 × 50 × 23 mm. The custom **85 × 32 × 1.6 mm** circuit board carries the vertical USB-C receptacle on one face and provides room for an OV5640 autofocus module on the other. The wrist pivot sits 18 mm above the lid. [Dimensions, component stack and KiCad datums](HEAD.md) · [Custom PCB outline](electronics/Span-5640-head.kicad_pcb)
 
-The sliced design uses **356 g of PETG and 1.2 g of TPU**, with about **35 hours** of machine time in the reference profile. The mechanical parts and cable use approximately **$25–48** of material. With the proposed custom electronics and a share of prototype board assembly, allow **$165–280 per unit**, before shipping, tax, engineering, or respins. [Costed order list](COST.md)
+![USB-C back face, lens face and electronics shown in the revised model](images/Details.jpg)
 
-![Print plate layout from the actual sliced toolpaths](images/Print-beds.jpg)
+The electrical design still needs a schematic, sensor flex termination, power rails, high-speed routing, firmware and bring-up. The proposed CX3 bridge has an OV5640 integration reference. [Infineon application note](https://www.infineon.com/assets/row/public/documents/30/42/infineon-an90369-how-to-interface-a-mipi-csi-2-image-sensor-with-ez-usb-cx3-applicationnotes-en.pdf)
 
-## The mechanism
+## Print and assemble
 
-Two flat links form the lower fork. A single tapered boom sits between them. Three independently adjustable M5 friction joints set shoulder, elbow, and camera pitch. The side with the handwheels has an open window through one lower link. The opposite side carries the flexible cable, with a slack loop across each moving joint.
+For a positioning dummy, print the one-piece base and one-piece head in PLA. The two plates use about 285 g. An existing R3 dummy can use the three-part replacement plate. [Dummy print plates and hardware](pla-dummy/README.md)
 
-The base is 156 × 108 mm and holds two stock steel plates under a screw-fastened deck. The 94 × 50 mm camera housing opens from the back. The longest print is 208.2 mm. The three 3MF files arrange all 16 printed pieces on 220 × 220 mm beds.
-
-## Views
+For an electronics build, the base measures 156 × 108 mm. Two 6.4 mm-thick lower links share the same STL. The lower and upper links measure 181 and 176 mm between pivots. Eleven pieces fit on two 220 × 220 mm print plates, with a longest part of 208.2 mm. [Print settings and hardware](BUILD.md)
 
 | Persimmon | Lichen |
 | --- | --- |
-| ![Persimmon finish above an A5 drafting sheet](images/Persimmon.jpg) | ![Lichen finish from the handwheel side](images/Lichen.jpg) |
-
-![Vertical USB-C, snap clip, lens and custom board details](images/Details.jpg)
-
-![Three design revisions](images/Revisions.jpg)
+| ![Persimmon finish over a drafting sheet](images/Persimmon.jpg) | ![Lichen finish showing the handwheel side](images/Lichen.jpg) |
 
 ## Working envelope
 
-The table gives lens-to-desk height and the distance from the front edge of the base to the optical axis. Angles are absolute link elevations from horizontal. The wrist holds the head level in each pose.
+These are three checked poses with the lens pointing down. Reach is measured from the forward edge of the base to the optical axis.
 
-| Pose | Lower / boom | Lens height | Reach past base |
+| Pose | Lower / upper angle above horizontal | Lens height | Reach |
 | --- | --- | ---: | ---: |
-| Close work | 76° / −12° | 145 mm | 233 mm |
-| Desk | 103° / 20° | 243 mm | 142 mm |
-| High | 88° / 39° | 298 mm | 160 mm |
+| Close work | 76° / −12° | 153 mm | 233 mm |
+| Desk | 103° / 20° | 251 mm | 142 mm |
+| High | 88° / 39° | 306 mm | 160 mm |
 
-![Low, desk and high positions](images/Poses.jpg)
+![Three CAD poses](images/Poses.jpg)
 
-At the desk pose, a lens with **68° horizontal field of view** on a 4:3 sensor would cover about 328 × 246 mm. That would frame an A4 or US Letter sheet in landscape with margin. The optical module's actual field of view, distortion, and focus travel determine coverage. Treat 68° as a lens selection target.
+The model passed rigid-part interference checks in these poses. A physical build still needs to establish hinge holding force, tipping behavior, plug fit, field of view and thermal performance. [Engineering checks](BUILD.md)
 
-## Custom electronics
+## Rebuild the CAD
 
-Open the mechanical starter in KiCad 10. The 85 × 32 × 1.6 mm board has a rounded outline, four mounting holes, and a placed GCT USB4115-03-C vertical 24-contact receptacle. The enclosure locates the port and optic independently. The board drawing marks the underside optic envelope and proposed bridge zone. [Connector data](https://gct.co/connector/usb4115)
-
-The proposed signal path is an OV5640 MIPI CSI-2 optical module, a CX3 USB camera controller, and a USB-C device port. Infineon documents an OV5640/CX3 UVC example that can inform the custom circuit and firmware. Schematic design, rail sequencing, the final sensor or flex footprint, high-speed routing, Type-C orientation handling, firmware, and electrical bring-up are open engineering work. [Infineon OV5640 application note](https://www.infineon.com/assets/row/public/documents/30/42/infineon-an90369-how-to-interface-a-mipi-csi-2-image-sensor-with-ez-usb-cx3-applicationnotes-en.pdf)
-
-## CAD verification
-
-All ten unique print meshes passed closed-edge and winding checks. The rigid assemblies clear each other in the three poses above. The modeled 4 mm cable also clears the printed parts and pivot hardware in each sampled pose. The physical cable needs enough slack to move between them. Thread engagement and the cable entering its molded strain relief are intentional intersections. The ballasted model has a calculated static forward tipping margin of 3.33 in the desk pose and 1.56 in the more extended close-work pose. The assumptions and first-prototype checks are in [the build notes](BUILD.md).
-
-This release is a digitally checked mechanical prototype. A physical build is still needed to establish clip fatigue, hinge holding force, connector fit, thermal performance, and image quality.
-
-## Rebuilding the model
-
-Use Python 3.12 and CadQuery 2.6.1. Run these commands from the repository root. The source writes a named STEP assembly in millimetres and individual STLs in print orientation. The scene directory contains mesh instances at their assembled positions.
+Use Python 3.12 and CadQuery 2.6.1. Run from the repository root.
 
 ```sh
 python -m pip install cadquery==2.6.1
-python cad/span.py --revision 3 --angles 103 20 0 --scene build/desk --production
+python cad/span.py --revision 4 --angles 103 20 0 --scene build/desk --production
 ```
 
-To inspect another pose, change the three angles or open the STEP in a solid modeler. The first two angles set the lower and upper links. The third sets head pitch relative to the desk. The STEP preserves named components. The Python source owns the dimensions and assembly transforms.
-
-The commercial camera that informed the overhead arrangement was the IPEVO V4K PRO 120. [Reference camera](https://us.ipevo.com/pages/v4k-pro-120-specs)
+The three angles set the lower link, boom and head pitch relative to the desk. The command writes the STEP assembly and print meshes as well as a scene manifest for rendering. The source can also regenerate R1–R3 geometry. [Design revisions](images/Revisions.jpg) · [Original IPEVO camera reference](https://us.ipevo.com/pages/v4k-pro-120-specs)
