@@ -24,6 +24,8 @@ For the purchased dual-USB ESP32-S3-CAM board, use the [FORIOT fit head and four
 
 [Watch the prototype come apart and reassemble (MP4)](images/Lab-Desk-Camera-Assembly.mp4) · [Assembled view](images/Lab-Desk-Camera-Assembled.jpg) · [Exploded view](images/Lab-Desk-Camera-Exploded.jpg)
 
+**Square (1080 × 1080)** · [Assembly animation](images/Lab-Desk-Camera-Assembly-Square.mp4) · [Assembled view](images/Lab-Desk-Camera-Assembled-Square.jpg) · [Exploded view](images/Lab-Desk-Camera-Exploded-Square.jpg)
+
 For a positioning dummy, print the one-piece base and one-piece head in PLA. The two plates use about 285 g. An existing R3 dummy can use the three-part replacement plate. [Dummy print plates and hardware](pla-dummy/README.md)
 
 For an electronics build, the base measures 156 × 108 mm. Two 6.4 mm-thick lower links share the same STL. The lower and upper links measure 181 and 176 mm between pivots. Eleven pieces fit on two 220 × 220 mm print plates, with a longest part of 208.2 mm. [Print settings and hardware](BUILD.md)
