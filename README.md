@@ -16,6 +16,8 @@ The electrical design still needs a schematic, sensor flex termination, power ra
 
 ## Print and assemble
 
+For the purchased dual-USB ESP32-S3-CAM board, use the [FORIOT fit head and four-screw print plate](foriot-head/README.md). It mounts on the R4 wrist with the camera facing the desk and the USB ports facing the stand.
+
 For a positioning dummy, print the one-piece base and one-piece head in PLA. The two plates use about 285 g. An existing R3 dummy can use the three-part replacement plate. [Dummy print plates and hardware](pla-dummy/README.md)
 
 For an electronics build, the base measures 156 × 108 mm. Two 6.4 mm-thick lower links share the same STL. The lower and upper links measure 181 and 176 mm between pivots. Eleven pieces fit on two 220 × 220 mm print plates, with a longest part of 208.2 mm. [Print settings and hardware](BUILD.md)
