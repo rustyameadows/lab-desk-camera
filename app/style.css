@@ -1,0 +1,33 @@
+window { background: #161a1b; color: #f2f2e9; font-family: "Ubuntu Sans", "Cantarell", sans-serif; }
+headerbar.topbar { background: #202525; color: #f2f2e9; border-bottom: 1px solid #373e3c; box-shadow: none; padding: 7px 12px; }
+.brand { font-size: 20px; font-weight: 750; letter-spacing: -0.5px; }
+.indicator { background: #343b3a; color: #c6cdca; border-radius: 16px; padding: 5px 12px; font-size: 12px; font-weight: 650; }
+.indicator.connected { background: #253c31; color: #a9e8b7; }
+.workspace { margin: 16px 16px 14px; }
+.viewer, .panel { background: #222827; border: 1px solid #3b423f; border-radius: 12px; }
+.viewer { padding: 5px; }
+.stage { background: #101313; border-radius: 8px; }
+.strip { padding: 9px 11px 5px; }
+.strip-title, .foot-title { font-weight: 650; font-size: 13px; }
+.panel-inner { padding: 17px; }
+.section { font-weight: 750; font-size: 18px; letter-spacing: -0.4px; }
+.control-label { color: #d9dfd8; font-weight: 550; font-size: 13px; }
+.mono { font: 12px "DejaVu Sans Mono", monospace; color: #bbc6bc; }
+.muted, .path { color: #b2bdb5; font-size: 12px; }
+button, dropdown button { background: #303735; color: #eef1e8; border: 1px solid #49534e; border-radius: 7px; box-shadow: none; }
+button:hover, dropdown button:hover { background: #3d4540; }
+dropdown button { padding: 5px 9px; min-height: 24px; }
+dropdown popover { color: #eef1e8; }
+button.flat { background: transparent; border-color: transparent; }
+button.shutter { background: #f9af6a; color: #251a10; border-color: #f9af6a; font-weight: 750; min-height: 34px; }
+button.shutter:hover { background: #ffc38e; }
+button.shutter:disabled { background: #51483e; border-color: #635648; color: #ccbcad; }
+separator { background: #3b4540; margin: 2px 0; min-height: 1px; }
+scale { padding: 9px 5px; }
+scale trough { background: #414944; min-height: 4px; }
+scale highlight { background: #e4a875; }
+scale slider { background: #f5e1c6; min-width: 14px; min-height: 14px; }
+switch:checked { background: #be824d; }
+.footer { border-top: 1px solid #38413c; background: #1e2421; padding: 10px 18px; }
+.footer button { min-height: 26px; padding: 2px 10px; margin: 3px 0; }
+.thumb { color: #e4b992; background: #303932; border-radius: 6px; padding: 4px; }

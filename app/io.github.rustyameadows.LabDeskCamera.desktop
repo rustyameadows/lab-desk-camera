@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lab Desk Camera
+Comment=Preview and capture photos from the Lab Desk Camera
+Exec=lab-desk-camera
+Icon=io.github.rustyameadows.LabDeskCamera
+Terminal=false
+Categories=Graphics;Photography;
+StartupNotify=true

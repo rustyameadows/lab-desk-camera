@@ -1,0 +1,81 @@
+import io
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+from camera import Camera, Look, MODES, camera_node, save_photo
+
+
+class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        self.files = tempfile.TemporaryDirectory()
+        self.addCleanup(self.files.cleanup)
+        self.directory = Path(self.files.name)
+
+    def test_selects_only_project_capture_nodes(self):
+        def node(name, product, index):
+            usb = self.directory / name
+            video = usb / 'video4linux' / name
+            video.mkdir(parents=True)
+            (usb / 'product').write_text(product)
+            (usb / 'idVendor').write_text('303a')
+            (usb / 'idProduct').write_text('8000')
+            (video / 'index').write_text(str(index))
+            return video
+        other = node('video0', 'Other camera', 0)
+        metadata = node('video1', 'Lab Desk Camera', 1)
+        lab = node('video2', 'Lab Desk Camera', 0)
+        with patch.object(Path, 'glob', return_value=[other, metadata]):
+            self.assertIsNone(camera_node())
+        with patch.object(Path, 'glob', return_value=[other, metadata, lab]):
+            self.assertEqual(camera_node(), Path('/dev/video2'))
+            (self.directory / 'video2' / 'product').write_text('Span Desk Camera')
+            self.assertEqual(camera_node(), Path('/dev/video2'))
+
+    def test_full_sensor_shot_restores_preview_and_preserves_jpeg(self):
+        opened = []
+        frames = {}
+        for index in (0, 3):
+            out = io.BytesIO()
+            Image.new('RGB', MODES[index][:2], 'salmon').save(out, 'JPEG')
+            frames[index] = out.getvalue()
+
+        class TestStream:
+            def __init__(self, device, mode):
+                self.mode = mode
+                opened.append(mode)
+
+            def read(self):
+                time.sleep(.015)
+                return frames[self.mode]
+
+            def close(self):
+                pass
+
+        with patch('camera.Stream', TestStream), patch('camera.camera_node', return_value=Path('/dev/test')):
+            cam = Camera()
+            try:
+                while cam.events.get(timeout=3) != ('status', ('Live', '')):
+                    pass
+                cam.commands.put(('capture', (3, self.directory, Look())))
+                while True:
+                    kind, payload = cam.events.get(timeout=3)
+                    if kind == 'saved':
+                        self.assertEqual(payload.read_bytes(), frames[3])
+                        break
+                while cam.events.get(timeout=3) != ('status', ('Live', '')):
+                    pass
+                self.assertEqual(opened, [0, 3, 0])
+            finally:
+                cam.close()
+        rotated = save_photo(self.directory, frames[0], Look(rotation=90, mirror=True))
+        with Image.open(rotated) as image:
+            self.assertEqual(image.size, (480, 640))
+
+
+if __name__ == '__main__':
+    unittest.main()

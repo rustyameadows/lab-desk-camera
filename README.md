@@ -1,10 +1,14 @@
-# Span 5640
+# Lab Desk Camera
 
 A printable desk camera with two matching, windowed lower links, a flat solid boom and three adjustable M5 joints. A straight USB-C plug exits the back of the camera head, pointing upward when the lens faces the desk. Both faces of the arms are clear so the cable can be draped by hand.
 
 ![The windowed lower fork and solid boom, seen from opposite sides](images/Overview.jpg)
 
 [Print the PLA dummy](pla-dummy/README.md) · [STEP assembly](cad/Span-5640.step) · [Orbitable GLB](cad/Span-5640.glb) · [Parametric CAD](cad/span.py) · [Full-mechanism print files](print/) · [Assembly](BUILD.md) · [Order list](COST.md)
+
+## Companion app
+
+The [Lab Desk Camera desktop app](app/) provides a live preview, full-resolution JPEG capture, rotation, mirroring, and image adjustments on Linux. The [ESP32-S3 firmware](firmware/foriot-uvc/) exposes four USB video modes.
 
 ## Head and board
 
@@ -16,7 +20,7 @@ The electrical design still needs a schematic, sensor flex termination, power ra
 
 ## Print and assemble
 
-For the purchased dual-USB ESP32-S3-CAM board, use the [FORIOT fit head and four-screw print plate](foriot-head/README.md). It mounts on the R4 wrist with the camera facing the desk and the USB ports facing the stand.
+For the purchased dual-USB ESP32-S3-CAM board, use the [FORIOT fit head and four-screw print plate](foriot-head/README.md). It mounts on the R4 wrist with the camera facing the desk and the USB ports facing the stand. The [prototype USB webcam firmware](firmware/foriot-uvc/) runs on this board.
 
 For a positioning dummy, print the one-piece base and one-piece head in PLA. The two plates use about 285 g. An existing R3 dummy can use the three-part replacement plate. [Dummy print plates and hardware](pla-dummy/README.md)
 
