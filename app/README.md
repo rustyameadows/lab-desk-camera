@@ -6,10 +6,10 @@ A Linux desktop companion for the project’s OV5640 USB camera. It recognizes t
 
 1. Open **Lab Desk Camera**. A connected camera starts previewing automatically.
 2. Use **Preview mode** to choose VGA at 15 fps, 720p at 5 fps, 1080p at 2 fps, or 2592 × 1944 at 1 fps. These are the camera’s advertised rates. Large JPEGs can take longer to transfer.
-3. Leave **Photo size** on **Full sensor · 5 MP** and click **Take photo** or press **Ctrl+Enter**. The app requests a 2592 × 1944 JPEG, saves it, and returns to the selected preview mode. Choose **Match preview** to shoot at the current size.
-4. Photos go to **Pictures/Lab Desk Camera** by default. **Change folder…** chooses the destination. **Open photo** opens the last saved image in your default viewer.
+3. Click **Copy to clipboard** (**Ctrl+Enter**) to capture a fresh image. Paste it into another app with **Ctrl+V**. To capture a JPEG to disk, click **Save photo** (**Ctrl+S**). The default save folder is **Pictures/Lab Desk Camera**. **Change folder…** sets the destination, and **Open saved photo** opens the last file.
+4. Both buttons use **Photo size**. **Full sensor · 5 MP** captures at 2592 × 1944 and then restores the selected preview mode. **Match preview** captures at the current size.
 
-Brightness, contrast, rotation and mirroring apply to the preview and to saved photos. These adjustments run on the computer. With the controls at their defaults, the app saves the sensor’s original JPEG bytes. Preferences are stored in the user’s XDG configuration directory under `lab-desk-camera/settings.json`.
+Brightness, contrast, rotation and mirroring apply to the preview, copied images, and saved photos. These adjustments run on the computer. With the controls at their defaults, the app saves the sensor’s original JPEG bytes. Preferences are stored in the user’s XDG configuration directory under `lab-desk-camera/settings.json`.
 
 ## If the camera will not open
 
@@ -21,7 +21,7 @@ The app uses GTK 4.10 or newer, Python 3.10 or newer, Pillow, PyGObject, and GSt
 
 ```sh
 ./package.sh .
-sudo apt install ./lab-desk-camera_0.1.1_all.deb
+sudo apt install ./lab-desk-camera_0.1.2_all.deb
 ```
 
 Launch **Lab Desk Camera** from Applications or run `lab-desk-camera`. To run directly from the repository with those dependencies installed, use `/usr/bin/python3 app/lab_desk_camera.py` from the repository root. The [firmware project](../firmware/foriot-uvc/) includes the camera modes and flashing instructions.

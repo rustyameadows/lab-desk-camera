@@ -108,6 +108,19 @@ class CaptureTests(unittest.TestCase):
             try:
                 while cam.events.get(timeout=3) != ('status', ('Live', '')):
                     pass
+                look = Look(rotation=90, mirror=True, brightness=80, contrast=110)
+                cam.commands.put(('capture', (3, None, look)))
+                while True:
+                    kind, payload = cam.events.get(timeout=3)
+                    if kind == 'clipboard':
+                        with Image.open(io.BytesIO(payload)) as copied, Image.open(io.BytesIO(frames[3])) as photo:
+                            self.assertEqual(copied.format, "PNG")
+                            self.assertEqual(copied.size, (1944, 2592))
+                            self.assertEqual(copied.tobytes(), look.apply(photo).tobytes())
+                        self.assertEqual(list(self.directory.iterdir()), [])
+                        break
+                while cam.events.get(timeout=3) != ('status', ('Live', '')):
+                    pass
                 cam.commands.put(('capture', (3, self.directory, Look())))
                 while True:
                     kind, payload = cam.events.get(timeout=3)
@@ -116,7 +129,7 @@ class CaptureTests(unittest.TestCase):
                         break
                 while cam.events.get(timeout=3) != ('status', ('Live', '')):
                     pass
-                self.assertEqual(opened, [0, 3, 0])
+                self.assertEqual(opened, [0, 3, 0, 3, 0])
             finally:
                 cam.close()
         rotated = save_photo(self.directory, frames[0], Look(rotation=90, mirror=True))

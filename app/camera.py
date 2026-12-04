@@ -172,7 +172,7 @@ class Camera:
                             self.look = value
                         elif action == "capture" and shot is None:
                             shot = value
-                            self.state("Capturing", "Saving a photo…")
+                            self.state("Capturing", "Capturing a photo…")
                             retries = 1
                 except Empty:
                     pass
@@ -192,7 +192,7 @@ class Camera:
                                 self.state("Connecting", "Waiting for the Lab board to finish starting…")
                         if connection is None:
                             if shot:
-                                self.events.put(("error", "The camera was disconnected before the photo was saved."))
+                                self.events.put(("error", "The camera disconnected before capture finished."))
                                 shot = None
                             self.state("Disconnected", "Connect the camera’s OTG port with a USB data cable.")
                             self.finished.wait(.25)
@@ -218,10 +218,16 @@ class Camera:
                         last_frame = monotonic()
                         if shot:
                             try:
-                                path = save_photo(shot[1], jpeg, shot[2])
-                                self.events.put(("saved", path))
+                                _, folder, look = shot
+                                if folder is None:
+                                    with BytesIO() as png:
+                                        look.apply(original.convert("RGB")).save(png, "PNG", compress_level=1)
+                                        self.events.put(("clipboard", png.getvalue()))
+                                else:
+                                    path = save_photo(folder, jpeg, look)
+                                    self.events.put(("saved", path))
                             except OSError as error:
-                                self.events.put(("error", f"Could not save photo: {error}"))
+                                self.events.put(("error", f"Could not capture photo: {error}"))
                             shot = None
                             if active != self.mode:
                                 continue

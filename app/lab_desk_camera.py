@@ -162,15 +162,18 @@ class Window(Gtk.ApplicationWindow):
         self.shutter = Gtk.Button()
         shutter_inner = box(spacing=9)
         shutter_inner.set_halign(Gtk.Align.CENTER)
-        shutter_inner.append(Gtk.Image.new_from_icon_name("camera-photo-symbolic"))
-        self.shutter_text = text("Take photo")
+        shutter_inner.append(Gtk.Image.new_from_icon_name("edit-copy-symbolic"))
+        self.shutter_text = text("Copy to clipboard")
         shutter_inner.append(self.shutter_text)
         self.shutter.set_child(shutter_inner)
         self.shutter.add_css_class("shutter")
-        self.shutter.set_tooltip_text("Save a JPEG (Ctrl+Enter)")
-        self.shutter.connect("clicked", self.capture)
-        self.shutter.set_sensitive(False)
+        self.shutter.set_tooltip_text("Capture an image to paste (Ctrl+Enter)")
+        self.shutter.set_action_name("win.capture")
         panel.append(self.shutter)
+        self.save_button = Gtk.Button(label="Save photo")
+        self.save_button.set_tooltip_text("Capture a JPEG to your save folder (Ctrl+S)")
+        self.save_button.set_action_name("win.save")
+        panel.append(self.save_button)
         panel.append(Gtk.Separator())
 
         row = box(spacing=8)
@@ -190,7 +193,7 @@ class Window(Gtk.ApplicationWindow):
         mirror_row = box(spacing=8)
         mirror_row.append(expanding(text("Mirror horizontally", "control-label")))
         self.mirror = Gtk.Switch(active=self.mirrored, valign=Gtk.Align.CENTER)
-        self.mirror.set_tooltip_text("Mirror the preview and saved photo")
+        self.mirror.set_tooltip_text("Mirror the preview and captured photos")
         self.mirror.connect("notify::active", self.flip)
         mirror_row.append(self.mirror)
         panel.append(mirror_row)
@@ -211,7 +214,7 @@ class Window(Gtk.ApplicationWindow):
         self.destination = text(str(self.folder), "path")
         self.destination.set_ellipsize(2)
         output.append(self.destination)
-        self.open_photo = Gtk.Button(label="Open photo")
+        self.open_photo = Gtk.Button(label="Open saved photo")
         self.open_photo.set_visible(False)
         self.open_photo.connect("clicked", lambda *_: self.launch(self.last_path))
         footer.append(self.open_photo)
@@ -219,10 +222,12 @@ class Window(Gtk.ApplicationWindow):
         folder.connect("clicked", self.change_folder)
         footer.append(folder)
 
-        action = Gio.SimpleAction.new("capture", None)
-        action.connect("activate", self.capture)
-        self.add_action(action)
-        app.set_accels_for_action("win.capture", ["<Control>Return"])
+        for name, shortcut in (("capture", "<Control>Return"), ("save", "<Control>s")):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", self.capture)
+            action.set_enabled(False)
+            self.add_action(action)
+            app.set_accels_for_action("win." + name, [shortcut])
         self.tick_id = GLib.timeout_add(40, self.tick)
         self.connect("close-request", self.close_camera)
 
@@ -293,12 +298,18 @@ class Window(Gtk.ApplicationWindow):
         self.still_choice = widget.get_selected()
         self.store_later()
 
-    def capture(self, *_):
+    def capture(self, action, _parameter):
         if self.connected and not self.pending:
             self.pending = True
-            self.shutter_text.set_text("Capturing…")
-            self.shutter.set_sensitive(False)
-            self.camera.commands.put(("capture", (self.mode if self.still_choice else 3, self.folder, self.look())))
+            self.lookup_action("capture").set_enabled(False)
+            self.lookup_action("save").set_enabled(False)
+            saving = action.get_name() == "save"
+            if saving:
+                self.save_button.set_label("Saving…")
+            else:
+                self.shutter_text.set_text("Copying…")
+            folder = self.folder if saving else None
+            self.camera.commands.put(("capture", (self.mode if self.still_choice else 3, folder, self.look())))
 
     def change_folder(self, *_):
         dialog = Gtk.FileDialog(title="Choose where to save photos")
@@ -344,21 +355,32 @@ class Window(Gtk.ApplicationWindow):
                                 "Connecting":"Opening camera"}[label])
                             self.wait_detail.set_text(detail)
                             self.readout.set_text("—")
-                elif kind in ("saved", "error"):
+                elif kind in ("clipboard", "saved", "error"):
                     self.pending = False
-                    self.shutter_text.set_text("Take photo")
+                    self.shutter_text.set_text("Copy to clipboard")
+                    self.save_button.set_label("Save photo")
                     if kind == "saved":
                         self.last_path = val
                         self.message.set_text(val.name)
                         self.message.set_tooltip_text(str(val))
                         self.thumb.set_from_file(str(val))
                         self.open_photo.set_visible(True)
+                    elif kind == "clipboard":
+                        provider = Gdk.ContentProvider.new_for_bytes("image/png", GLib.Bytes.new(val))
+                        if self.get_clipboard().set_content(provider):
+                            self.message.set_text("Copied to clipboard")
+                            self.message.set_tooltip_text("Paste the image with Ctrl+V")
+                            self.thumb.set_from_icon_name("edit-copy-symbolic")
+                        else:
+                            self.message.set_text("Could not copy to the clipboard")
+                            self.message.set_tooltip_text(None)
                     else:
                         self.message.set_text(val)
                         self.message.set_tooltip_text(val)
         except Empty:
             pass
-        self.shutter.set_sensitive(self.connected and not self.pending)
+        for name in ("capture", "save"):
+            self.lookup_action(name).set_enabled(self.connected and not self.pending)
         if self.camera.preview:
             (w, h), rgb, mode = self.camera.preview.pop()
             if self.connected or self.pending:
