@@ -22,7 +22,7 @@ install -m644 "$app_dir/$app_id.desktop" "$stage/usr/share/applications/"
 install -m644 "$app_dir/lab-desk-camera.png" "$stage/usr/share/icons/hicolor/256x256/apps/$app_id.png"
 cat > "$stage/DEBIAN/control" <<'CONTROL'
 Package: lab-desk-camera
-Version: 0.1.0
+Version: 0.1.1
 Architecture: all
 Maintainer: Lab Desk Camera contributors
 Section: graphics
@@ -32,4 +32,4 @@ Description: Capture companion for the Lab Desk Camera
  Native GTK application for live USB preview, image adjustments, and
  full-resolution JPEG capture from the Lab Desk Camera.
 CONTROL
-dpkg-deb --root-owner-group --build "$stage" "$destination/lab-desk-camera_0.1.0_all.deb"
+dpkg-deb --root-owner-group --build "$stage" "$destination/lab-desk-camera_0.1.1_all.deb"

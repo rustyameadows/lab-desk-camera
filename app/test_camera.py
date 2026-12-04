@@ -1,4 +1,5 @@
 import io
+import errno
 from pathlib import Path
 import tempfile
 import time
@@ -7,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from camera import Camera, Look, MODES, camera_node, save_photo
+from camera import Camera, Look, MODES, Stream, camera_connection, save_photo
 
 
 class CaptureTests(unittest.TestCase):
@@ -24,17 +25,62 @@ class CaptureTests(unittest.TestCase):
             (usb / 'product').write_text(product)
             (usb / 'idVendor').write_text('303a')
             (usb / 'idProduct').write_text('8000')
+            (usb / 'devnum').write_text('23')
             (video / 'index').write_text(str(index))
             return video
         other = node('video0', 'Other camera', 0)
         metadata = node('video1', 'Lab Desk Camera', 1)
         lab = node('video2', 'Lab Desk Camera', 0)
         with patch.object(Path, 'glob', return_value=[other, metadata]):
-            self.assertIsNone(camera_node())
+            self.assertIsNone(camera_connection())
         with patch.object(Path, 'glob', return_value=[other, metadata, lab]):
-            self.assertEqual(camera_node(), Path('/dev/video2'))
+            self.assertEqual(camera_connection(), (Path('/dev/video2'), 23))
             (self.directory / 'video2' / 'product').write_text('Span Desk Camera')
-            self.assertEqual(camera_node(), Path('/dev/video2'))
+            self.assertEqual(camera_connection(), (Path('/dev/video2'), 23))
+
+    def test_busy_camera_does_not_start_format_negotiation(self):
+        node = self.directory / 'video2'
+        node.touch()
+        with (patch('camera.fcntl.ioctl', side_effect=OSError(errno.EBUSY, 'busy')),
+              patch.object(Stream, '_open') as negotiate):
+            with self.assertRaisesRegex(RuntimeError, 'already using'):
+                Stream(node, 0)
+            negotiate.assert_not_called()
+
+    def test_failed_stream_pauses_until_retry_or_new_usb_connection(self):
+        connection = [(Path('/dev/video2'), 23)]
+        class StalledStream:
+            def __init__(self, device, mode):
+                opens.append(connection[0])
+            def read(self):
+                raise RuntimeError("USB timed out")
+            def close(self):
+                pass
+
+        def wait_for_unavailable():
+            while True:
+                event, detail = cam.events.get(timeout=2)
+                if event == 'status' and detail[0] == 'Unavailable':
+                    self.assertIn("USB timed out", detail[1])
+                    return
+
+        opens = []
+        with (patch('camera.Stream', StalledStream),
+              patch('camera.camera_connection', side_effect=lambda: connection[0]),
+              patch('camera.CONNECT_SETTLE', 0), patch('camera.RECOVERY_PAUSE', 0)):
+            cam = Camera()
+            try:
+                wait_for_unavailable()
+                time.sleep(.35)
+                self.assertEqual(len(opens), 2)
+                cam.commands.put(('retry', None))
+                wait_for_unavailable()
+                self.assertEqual(len(opens), 4)
+                connection[0] = (Path('/dev/video2'), 24)
+                wait_for_unavailable()
+                self.assertEqual(opens[4:], [connection[0]] * 2)
+            finally:
+                cam.close()
 
     def test_full_sensor_shot_restores_preview_and_preserves_jpeg(self):
         opened = []
@@ -56,7 +102,8 @@ class CaptureTests(unittest.TestCase):
             def close(self):
                 pass
 
-        with patch('camera.Stream', TestStream), patch('camera.camera_node', return_value=Path('/dev/test')):
+        with (patch('camera.Stream', TestStream), patch('camera.CONNECT_SETTLE', 0),
+              patch('camera.camera_connection', return_value=(Path('/dev/test'), 1))):
             cam = Camera()
             try:
                 while cam.events.get(timeout=3) != ('status', ('Live', '')):

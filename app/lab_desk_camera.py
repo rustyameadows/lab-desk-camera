@@ -131,6 +131,11 @@ class Window(Gtk.ApplicationWindow):
         self.wait_detail.set_max_width_chars(40)
         self.wait_detail.set_justify(Gtk.Justification.CENTER)
         waiting.append(self.wait_detail)
+        self.retry = Gtk.Button(label="Retry")
+        self.retry.set_halign(Gtk.Align.CENTER)
+        self.retry.set_visible(False)
+        self.retry.connect("clicked", lambda *_: self.camera.commands.put(("retry", None)))
+        waiting.append(self.retry)
         self.stage.add_named(waiting, "waiting")
         self.stage.set_visible_child_name("waiting")
         strip = box(spacing=8, css="strip")
@@ -329,12 +334,14 @@ class Window(Gtk.ApplicationWindow):
                     self.indicator.remove_css_class("connected")
                     if self.connected:
                         self.indicator.add_css_class("connected")
-                    if label in ("Disconnected", "Unavailable", "Connecting"):
+                    self.retry.set_visible(label == "Unavailable")
+                    if label in ("Disconnected", "Unavailable", "Recovering", "Connecting"):
                         if label != "Connecting" or self.picture.get_paintable() is None:
                             self.picture.set_paintable(None)
                             self.stage.set_visible_child_name("waiting")
                             self.wait_title.set_text({"Disconnected":"Camera disconnected",
-                                "Unavailable":"Camera unavailable","Connecting":"Opening camera"}[label])
+                                "Unavailable":"Camera unavailable","Recovering":"Waiting to reconnect",
+                                "Connecting":"Opening camera"}[label])
                             self.wait_detail.set_text(detail)
                             self.readout.set_text("—")
                 elif kind in ("saved", "error"):

@@ -2,10 +2,14 @@
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
+import errno
+import fcntl
 from io import BytesIO
+import logging
 import os
 from pathlib import Path
 from queue import Empty, Queue
+import struct
 import tempfile
 from threading import Event, Thread
 from time import monotonic
@@ -18,10 +22,13 @@ from PIL import Image, ImageEnhance, ImageOps
 
 MODES = ((640, 480, 15), (1280, 720, 5), (1920, 1080, 2), (2592, 1944, 1))
 PRODUCTS = {"Lab Desk Camera", "Span Desk Camera"}
+# Leave the video node alone while Linux finishes probing a newly enumerated board.
+CONNECT_SETTLE = 3.5
+RECOVERY_PAUSE = 6
 Gst.init(None)
 
 
-def camera_node():
+def camera_connection():
     """Match this project's USB identity and its capture node, including the first firmware."""
     for entry in sorted(Path("/sys/class/video4linux").glob("video*")):
         try:
@@ -31,7 +38,8 @@ def camera_node():
             if (usb and (usb / "idVendor").read_text().strip() == "303a"
                     and (usb / "idProduct").read_text().strip() == "8000"
                     and (usb / "product").read_text().strip() in PRODUCTS):
-                return Path("/dev") / entry.name
+                # Linux can reuse the same video node immediately after the board resets.
+                return Path("/dev") / entry.name, int((usb / "devnum").read_text())
         except OSError:
             continue  # Hot-plug can remove an entry between reads.
     return None
@@ -80,6 +88,20 @@ def save_photo(folder, jpeg, look):
 
 class Stream:
     def __init__(self, device, mode):
+        # uvcvideo checks queue ownership before servicing REQBUFS. On a fresh
+        # handle, count=0 checks availability without allocating any buffers.
+        # GStreamer's subsequent format probes can disturb an active ESP stream.
+        with open(device, "rb+", buffering=0) as video:
+            try:
+                # VIDIOC_REQBUFS, V4L2_BUF_TYPE_VIDEO_CAPTURE, V4L2_MEMORY_MMAP
+                fcntl.ioctl(video, 0xC0145608, struct.pack("=5I", 0, 1, 1, 0, 0))
+            except OSError as error:
+                if error.errno == errno.EBUSY:
+                    raise RuntimeError("Another app is already using the Lab camera.") from error
+                raise
+            self._open(device, mode)
+
+    def _open(self, device, mode):
         w, h, fps = MODES[mode]
         self.pipe = Gst.parse_launch(
             f"v4l2src name=camera ! image/jpeg,width={w},height={h},framerate={fps}/1 "
@@ -133,6 +155,8 @@ class Camera:
     def _run(self):
         stream = shot = None
         active = None
+        connection = None
+        failures = 0
         retry_at = 0
         try:
             while not self.finished.is_set():
@@ -141,6 +165,9 @@ class Camera:
                         action, value = self.commands.get_nowait()
                         if action == "preview":
                             self.mode = value
+                        elif action == "retry" and failures:
+                            failures = 0
+                            retry_at = 0
                         elif action == "look":
                             self.look = value
                         elif action == "capture" and shot is None:
@@ -156,20 +183,26 @@ class Camera:
                         stream.close()
                         stream = None
                     if stream is None:
-                        if monotonic() < retry_at:
-                            self.finished.wait(.12)
-                            continue
-                        node = camera_node()
-                        if node is None:
+                        detected = camera_connection()
+                        if detected != connection:
+                            connection = detected
+                            failures = 0
+                            retry_at = monotonic() + CONNECT_SETTLE
+                            if connection:
+                                self.state("Connecting", "Waiting for the Lab board to finish starting…")
+                        if connection is None:
                             if shot:
                                 self.events.put(("error", "The camera was disconnected before the photo was saved."))
                                 shot = None
                             self.state("Disconnected", "Connect the camera’s OTG port with a USB data cable.")
-                            retry_at = monotonic() + 1
+                            self.finished.wait(.25)
                             continue
-                        if not shot:
+                        if failures >= 2 or monotonic() < retry_at:
+                            self.finished.wait(.25)
+                            continue
+                        if not shot and not failures:
                             self.state("Connecting", "Opening the camera…")
-                        stream = Stream(node, wanted)
+                        stream = Stream(connection[0], wanted)
                         active = wanted
                         last_frame = monotonic()
                     jpeg = stream.read()
@@ -195,8 +228,10 @@ class Camera:
                         original.thumbnail((1200, 950), Image.Resampling.BILINEAR)
                         display = self.look.apply(original.convert("RGB"))
                         self.preview.append((display.size, display.tobytes(), active))
+                    failures = 0
                     self.state("Live")
                 except (OSError, RuntimeError, ValueError, GLib.Error) as error:
+                    logging.warning("Lab camera %s at %dx%d: %s", connection, *MODES[wanted][:2], error)
                     if stream:
                         stream.close()
                     stream = active = None
@@ -208,8 +243,13 @@ class Camera:
                     if shot:
                         self.events.put(("error", f"Capture interrupted: {error}"))
                         shot = None
-                    self.state("Unavailable", str(error))
-                    retry_at = monotonic() + 2
+                    failures += 1
+                    if failures == 1:
+                        self.state("Recovering", f"{error}\nReconnecting once after a short pause.")
+                        retry_at = monotonic() + RECOVERY_PAUSE
+                    else:
+                        self.state("Unavailable", f"{error}\nClose any other app using the Lab camera and click Retry. "
+                                   "If it still stalls, tap RST once with BOOT released.")
         finally:
             if stream:
                 stream.close()

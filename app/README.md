@@ -11,13 +11,17 @@ A Linux desktop companion for the project’s OV5640 USB camera. It recognizes t
 
 Brightness, contrast, rotation and mirroring apply to the preview and to saved photos. These adjustments run on the computer. With the controls at their defaults, the app saves the sensor’s original JPEG bytes. Preferences are stored in the user’s XDG configuration directory under `lab-desk-camera/settings.json`.
 
+## If the camera will not open
+
+After connecting or resetting the board, allow a few seconds for USB startup. If video negotiation fails, the app releases the device, waits six seconds and tries once more. A second failure leaves the error visible. Close any other app using the Lab camera, then choose **Retry**. If the board still times out, tap **RST** once with **BOOT released** and leave the cable in **OTG**. The app detects the restarted board automatically.
+
 ## Install on Ubuntu or Debian
 
 The app uses GTK 4.10 or newer, Python 3.10 or newer, Pillow, PyGObject, and GStreamer with its V4L2 and appsink plugins. From the app directory, build and install the Debian package with
 
 ```sh
 ./package.sh .
-sudo apt install ./lab-desk-camera_0.1.0_all.deb
+sudo apt install ./lab-desk-camera_0.1.1_all.deb
 ```
 
 Launch **Lab Desk Camera** from Applications or run `lab-desk-camera`. To run directly from the repository with those dependencies installed, use `/usr/bin/python3 app/lab_desk_camera.py` from the repository root. The [firmware project](../firmware/foriot-uvc/) includes the camera modes and flashing instructions.
